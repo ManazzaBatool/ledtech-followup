@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LEDTECH Four-Month Follow-Up Study — Complete Research Form</title>
+  <style>
+    :root {
+      --primary: #1b365d;
+      --primary-light: #2c5282;
+      --accent: #0d9488;
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --danger: #dc2626;
+      --success: #15803d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    header {
+      background: linear-gradient(135deg, var(--primary), #102a43);
+      color: #fff;
+      padding: 28px 20px;
+      border-bottom: 4px solid var(--accent);
+    }
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .header-inner {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(255,255,255,0.14);
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    h1 { margin: 4px 0 6px; font-size: 24px; font-weight: 700; }
+    .subtitle { margin: 0; font-size: 14px; color: #dbeafe; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    h2 {
+      margin-top: 0;
+      font-size: 18px;
+      color: var(--primary);
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 8px;
+    }
+    h3 {
+      font-size: 15px;
+      color: var(--primary-light);
+      margin: 22px 0 10px;
+      background: #eff6ff;
+      padding: 8px 12px;
+      border-left: 4px solid var(--primary);
+      border-radius: 4px;
+    }
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      font-size: 13.5px;
+      margin-bottom: 14px;
+    }
+    .info-box {
+      background: #f8fafc;
+      border-left: 3px solid var(--accent);
+      padding: 11px 13px;
+      border-radius: 6px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: #334155;
+    }
+    input[type="text"], input[type="date"], select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+      font-family: inherit;
+      background: #fff;
+    }
+    textarea { min-height: 72px; resize: vertical; }
+    .consent-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      padding: 10px 12px;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      background: #fcfdfe;
+      font-size: 13.5px;
+    }
+    .consent-item input { width: 17px; height: 17px; margin-top: 2px; accent-color: var(--primary); cursor: pointer; }
+    .scale-legend {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 8px;
+      background: #f1f5f9;
+      padding: 13px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-size: 13px;
+    }
+    .scale-legend strong { color: var(--primary); }
+    .area-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 15px;
+      margin-bottom: 13px;
+      background: #ffffff;
+    }
+    .area-title {
+      font-weight: 700;
+      font-size: 14.5px;
+      color: var(--primary);
+      margin-bottom: 9px;
+    }
+    .num-badge {
+      display: inline-block;
+      background: var(--primary);
+      color: #fff;
+      width: 23px;
+      height: 23px;
+      line-height: 23px;
+      text-align: center;
+      border-radius: 50%;
+      font-size: 12px;
+      margin-right: 8px;
+    }
+    .stage-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 7px;
+      margin-bottom: 11px;
+    }
+    .stage-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 12.5px;
+      cursor: pointer;
+      background: #f8fafc;
+      font-weight: 500;
+    }
+    .stage-pill input { accent-color: var(--primary); }
+    .evidence-row {
+      display: grid;
+      grid-template-columns: 185px 1fr;
+      gap: 12px;
+      padding-top: 9px;
+      border-top: 1px dashed #e2e8f0;
+    }
+    @media (max-width: 640px) { .evidence-row { grid-template-columns: 1fr; } }
+    .framing-box {
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      padding: 13px 15px;
+      border-radius: 8px;
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+    .q-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 14px;
+      background: #ffffff;
+    }
+    .q-text {
+      font-weight: 700;
+      font-size: 14.5px;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+    .q-hint {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      font-style: italic;
+    }
+    .audio-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      padding: 10px 12px;
+      border-radius: 7px;
+      margin-bottom: 10px;
+    }
+    button {
+      border: none;
+      border-radius: 6px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    button:hover { opacity: 0.92; }
+    .btn-rec { background: #dc2626; color: #fff; }
+    .btn-stop { background: #1e293b; color: #fff; }
+    .btn-clear { background: #fff; color: var(--danger); border: 1px solid #fecaca; padding: 6px 10px; font-size: 12px; }
+    .btn-primary { background: var(--primary); color: #fff; padding: 13px 20px; font-size: 14.5px; }
+    .btn-accent { background: var(--accent); color: #fff; padding: 13px 20px; font-size: 14.5px; }
+    .rec-status { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+    .rec-live { color: #dc2626; }
+    audio { height: 34px; max-width: 260px; }
+    .status-msg {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 6px;
+      font-size: 14px;
+      display: none;
+    }
+    .status-error { background: #fef2f2; border: 1px solid #fecaca; color: var(--danger); display: block; }
+    .status-success { background: #f0fdf4; border: 1px solid #bbf7d0; color: var(--success); display: block; }
+    .cloud-box {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      padding: 14px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      font-size: 13.5px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="badge">International Islamic University Islamabad (IIUI)</div>
+      <h1>LEDTECH Four-Month Follow-Up Study</h1>
+      <p class="subtitle">Complete Research Form — Implementation Screening &amp; Voice/Written Reflections (June 2026 Cohort)</p>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Section 1: Study Info & Consent -->
+    <div class="card">
+      <h2>1. Study Information &amp; Informed Consent</h2>
+      <div class="info-grid">
+        <div class="info-box">
+          <strong>Purpose of the Study</strong><br />
+          In June 2026 you participated in the LEDTECH programme and drafted a 90-Day Digital Transformation Roadmap. This follow-up explores what happened in your school over the past four months—including plans that stalled or did not proceed.
+        </div>
+        <div class="info-box">
+          <strong>Confidentiality &amp; Voluntary Participation</strong><br />
+          Participation is voluntary. Your name and school will be replaced with a pseudonymous code (P01–P23) before analysis and will never appear in any publication.
+        </div>
+      </div>
+
+      <div class="form-grid" style="margin-top:14px;">
+        <div>
+          <label for="pCode">Participant Code (if assigned, e.g., P07)</label>
+          <input type="text" id="pCode" placeholder="e.g., P07 (optional)" />
+        </div>
+        <div>
+          <label for="pName">Full Name <span style="color:var(--danger)">*</span></label>
+          <input type="text" id="pName" placeholder="Enter your full name" />
+        </div>
+        <div>
+          <label for="pSchool">School / Institution Name <span style="color:var(--danger)">*</span></label>
+          <input type="text" id="pSchool" placeholder="Enter your school name" />
+        </div>
+        <div>
+          <label for="pDate">Date <span style="color:var(--danger)">*</span></label>
+          <input type="date" id="pDate" />
+        </div>
+      </div>
+
+      <div style="margin-top:16px;">
+        <label class="consent-item">
+          <input type="checkbox" class="consent-chk" />
+          <span>I have read and understood the study information, and I understand my participation is voluntary and I may withdraw up to the point of analysis. <span style="color:var(--danger)">*</span></span>
+        </label>
+        <label class="consent-item">
+          <input type="checkbox" class="consent-chk" />
+          <span>I consent to my voice recordings and written responses being transcribed, de-identified, and used (as anonymised quotations) in academic publications. <span style="color:var(--danger)">*</span></span>
+        </label>
+        <label class="consent-item">
+          <input type="checkbox" class="consent-chk" />
+          <span><strong>I agree to take part in this study.</strong> <span style="color:var(--danger)">*</span></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Section 2: Part A - 8 Action Areas (0-5 Scale) -->
+    <div class="card">
+      <h2>2. Part A — School Implementation Stage (8 Action Areas)</h2>
+      <div class="framing-box">
+        <strong>Instruction:</strong> For each area below, select the <strong>one stage (0–5)</strong> that best describes your school today, and indicate whether supporting evidence exists. Selecting <strong>"0 — Not initiated"</strong> is completely valid and helpful.
+      </div>
+      <div class="scale-legend">
+        <div><strong>0 — Not initiated:</strong> No action taken.</div>
+        <div><strong>1 — Discussed:</strong> Raised verbally, no written plan.</div>
+        <div><strong>2 — Planned:</strong> Written plan with roles &amp; dates.</div>
+        <div><strong>3 — Piloted:</strong> Tried in one class/section/month.</div>
+        <div><strong>4 — In routine use:</strong> Regular normal practice.</div>
+        <div><strong>5 — Formalised &amp; monitored:</strong> Written into policy/SOP with review.</div>
+      </div>
+
+      <div id="actionAreasContainer"></div>
+
+      <div class="form-grid" style="margin-top:16px; padding-top:14px; border-top:1px solid #e2e8f0;">
+        <div>
+          <label for="followContact">Since June 2026, has anyone from the LEDTECH team contacted you about implementation? <span style="color:var(--danger)">*</span></label>
+          <select id="followContact">
+            <option value="">-- Select Yes or No --</option>
+            <option value="No">No</option>
+            <option value="Yes">Yes</option>
+          </select>
+        </div>
+        <div>
+          <label for="followContactDesc">If Yes, briefly describe the contact</label>
+          <input type="text" id="followContactDesc" placeholder="e.g., WhatsApp check-in, call, visit..." />
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 3: Part B - 16 Voice / Written Interview Questions -->
+    <div class="card">
+      <h2>3. Part B — Detailed Reflections (Voice Note or Written Response)</h2>
+      <div class="framing-box">
+        <em>"Schools where nothing moved matter as much to this study as schools where things did."</em><br />
+        You may answer in <strong>English or Urdu</strong> by clicking <strong>Record Voice</strong> below each question, typing in the box, or both. Answer the questions relevant to your school's experience.
+      </div>
+
+      <div id="questionsContainer"></div>
+
+      <div id="statusBox" class="status-msg"></div>
+
+      <div id="cloudNotice" class="cloud-box">
+        <strong>Direct Submission Enabled:</strong> You can submit directly online using the green button below, or download a backup file.
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:18px;">
+        <button type="button" id="btnCloudSubmit" class="btn-accent" style="display:none;" onclick="submitToCloud()">Submit Directly Online</button>
+        <button type="button" class="btn-primary" onclick="downloadCompletePackage()">Download Complete Response File (.JSON with Audio)</button>
+      </div>
+      <p style="font-size:13px; color:var(--muted); margin-top:10px;">
+        <strong>How to return:</strong> After clicking <strong>Download Complete Response File</strong>, simply send that single downloaded file back via WhatsApp or email. All your ratings, voice recordings, and text are saved inside it.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // Optional: Paste a Google Apps Script Web App URL here if you want 1-click direct Google Drive/Sheets upload
+    const CLOUD_ENDPOINT_URL = "";
+
+    if (CLOUD_ENDPOINT_URL) {
+      document.getElementById("cloudNotice").style.display = "block";
+      document.getElementById("btnCloudSubmit").style.display = "inline-block";
+    }
+
+    const ACTION_AREAS = [
+      "MIS / eSkooly adoption for attendance, records or reporting",
+      "AI-assisted lesson planning by teachers",
+      "AI-assisted or digital assessment (rubrics, quizzes, feedback)",
+      "Written technology-use or AI-use policy for the school",
+      "Cyber-safety or student data protection guidelines",
+      "Staff training or orientation delivered by you on any LEDTECH content",
+      "Digital parent communication or school communication calendar",
+      "Formal review of the 90-Day Roadmap with a team or management"
+    ];
+
+    const STAGES = [
+      { val: "0", label: "0: Not initiated" },
+      { val: "1", label: "1: Discussed" },
+      { val: "2", label: "2: Planned" },
+      { val: "3", label: "3: Piloted" },
+      { val: "4", label: "4: In routine use" },
+      { val: "5", label: "5: Formalised" }
+    ];
+
+    const QUESTIONS = [
+      { mod: "Module 1: The 90-Day Roadmap", q: "1. Where is your 90-Day Roadmap now: approved, shared with staff, or filed?", hint: "" },
+      { mod: "", q: "2. Walk us through its actions: which were completed, which started, and which never began?", hint: "" },
+      { mod: "", q: "3. For those that never began, what stopped them?", hint: "Consider: funds, infrastructure, staff resistance, time, or competing mandates." },
+      { mod: "", q: "4. Did you revise the plan? What changed and why?", hint: "" },
+      { mod: "Module 2: Pillar-Level Action (Answer for areas you engaged with)", q: "5. MIS / eSkooly (the cohort's top-rated module): what has actually happened?", hint: "Which modules are used, who operates them, and what broke or stalled?" },
+      { mod: "", q: "6. AI-assisted instruction: has anything reached classrooms? Please share one concrete example.", hint: "" },
+      { mod: "", q: "7. Governance and safety: is there now any written rule or decision on AI, technology use, or student data? Who approved it?", hint: "" },
+      { mod: "Module 3: Supporting Evidence", q: "8. Do you have any supporting document you could share (policy, lesson plan, rubric, training record, minutes, or de-identified screenshot)?", hint: "You may attach documents separately when returning this form." },
+      { mod: "", q: "9. If not available: is it drafted, verbal, or planned? Who else in the school could describe it?", hint: "" },
+      { mod: "Module 4: Enablers and Constraints", q: "10. What made the difference in the one thing that did move?", hint: "" },
+      { mod: "", q: "11. What has been the single biggest obstacle, and how did you respond?", hint: "" },
+      { mod: "", q: "12. Did any follow-up support or coaching reach you after June?", hint: "" },
+      { mod: "Module 5: Retrospective and Sustainability", q: "13. Four months on, which part of LEDTECH proved most useful in practice, and was it what you expected in June?", hint: "" },
+      { mod: "", q: "14. The cohort flagged limited hands-on practice and fast pacing: did that affect what you could do, and where specifically?", hint: "" },
+      { mod: "", q: "15. Which changes will survive a year, and which would stop if you leave?", hint: "" },
+      { mod: "", q: "16. Is there anything important about these four months we have not asked?", hint: "" }
+    ];
+
+    const audioStore = {};
+    let activeRecorder = null;
+    let activeIdx = null;
+    let recStartTime = 0;
+    let recTimerInterval = null;
+
+    document.getElementById("pDate").value = new Date().toISOString().split("T")[0];
+
+    // Render Action Areas
+    const areaContainer = document.getElementById("actionAreasContainer");
+    ACTION_AREAS.forEach((title, idx) => {
+      const num = idx + 1;
+      const div = document.createElement("div");
+      div.className = "area-card";
+      div.innerHTML = `
+        <div class="area-title"><span class="num-badge">${num}</span>${title} <span style="color:var(--danger)">*</span></div>
+        <div class="stage-options">
+          ${STAGES.map(s => `
+            <label class="stage-pill">
+              <input type="radio" name="stage_${num}" value="${s.val}" />
+              <span>${s.label}</span>
+            </label>
+          `).join("")}
+        </div>
+        <div class="evidence-row">
+          <div>
+            <label for="ev_yn_${num}">Supporting evidence? <span style="color:var(--danger)">*</span></label>
+            <select id="ev_yn_${num}">
+              <option value="">-- Select --</option>
+              <option value="No">No</option>
+              <option value="Yes">Yes</option>
+            </select>
+          </div>
+          <div>
+            <label for="ev_desc_${num}">If Yes, briefly describe the document/artefact</label>
+            <input type="text" id="ev_desc_${num}" placeholder="e.g., signed policy, attendance screenshot, lesson plan..." />
+          </div>
+        </div>
+      `;
+      areaContainer.appendChild(div);
+    });
+
+    // Render Interview Questions with Voice Recorders
+    const qContainer = document.getElementById("questionsContainer");
+    QUESTIONS.forEach((item, i) => {
+      if (item.mod) {
+        const h = document.createElement("h3");
+        h.textContent = item.mod;
+        qContainer.appendChild(h);
+      }
+      const card = document.createElement("div");
+      card.className = "q-card";
+      card.innerHTML = `
+        <div class="q-text">${item.q}</div>
+        ${item.hint ? `<div class="q-hint">${item.hint}</div>` : ""}
+        <div class="audio-bar">
+          <button type="button" class="btn-rec" id="btnRec_${i}" onclick="toggleRecording(${i})">Record Voice</button>
+          <span class="rec-status" id="recStatus_${i}">No voice note recorded</span>
+          <audio id="audioPlayer_${i}" controls style="display:none;"></audio>
+          <button type="button" class="btn-clear" id="btnClear_${i}" style="display:none;" onclick="clearRecording(${i})">Delete Audio</button>
+        </div>
+        <textarea id="txt_${i}" placeholder="Optional: type your response or key points here..."></textarea>
+      `;
+      qContainer.appendChild(card);
+    });
+
+    async function toggleRecording(idx) {
+      if (activeRecorder && activeRecorder.state === "recording") {
+        const prevIdx = activeIdx;
+        activeRecorder.stop();
+        if (prevIdx === idx) return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert("Microphone recording is blocked in this preview viewer. Please tap 'Open in Chrome / Safari' to record audio, or type your response in the text box.");
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        // Use lower bitrate (32kbps) so 16 audio answers stay compact (~2-4 MB total) for easy WhatsApp/Email sharing
+        const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+          ? "audio/webm;codecs=opus"
+          : (MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "");
+        const options = mimeType ? { mimeType, audioBitsPerSecond: 32000 } : { audioBitsPerSecond: 32000 };
+        const recorder = new MediaRecorder(stream, options);
+        const chunks = [];
+
+        activeRecorder = recorder;
+        activeIdx = idx;
+        recStartTime = Date.now();
+
+        const btn = document.getElementById(`btnRec_${idx}`);
+        const status = document.getElementById(`recStatus_${idx}`);
+        btn.textContent = "Stop Recording";
+        btn.className = "btn-stop";
+        status.className = "rec-status rec-live";
+        status.textContent = "Recording... 00:00";
+
+        recTimerInterval = setInterval(() => {
+          const sec = Math.floor((Date.now() - recStartTime) / 1000);
+          const m = String(Math.floor(sec / 60)).padStart(2, "0");
+          const s = String(sec % 60).padStart(2, "0");
+          status.textContent = `Recording... ${m}:${s}`;
+        }, 500);
+
+        recorder.ondataavailable = e => {
+          if (e.data && e.data.size > 0) chunks.push(e.data);
+        };
+
+        recorder.onstop = () => {
+          clearInterval(recTimerInterval);
+          stream.getTracks().forEach(t => t.stop());
+          const durationSec = Math.max(1, Math.round((Date.now() - recStartTime) / 1000));
+          const finalMime = recorder.mimeType || "audio/webm";
+          const blob = new Blob(chunks, { type: finalMime });
+          const url = URL.createObjectURL(blob);
+
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            audioStore[idx] = {
+              base64: reader.result,
+              mimeType: finalMime,
+              durationSec,
+              url
+            };
+            const player = document.getElementById(`audioPlayer_${idx}`);
+            player.src = url;
+            player.style.display = "inline-block";
+            document.getElementById(`btnClear_${idx}`).style.display = "inline-block";
+            status.className = "rec-status";
+            status.style.color = "#15803d";
+            status.textContent = `Recorded (${durationSec}s)`;
+          };
+          reader.readAsDataURL(blob);
+
+          btn.textContent = "Re-record Voice";
+          btn.className = "btn-rec";
+          activeRecorder = null;
+          activeIdx = null;
+        };
+
+        recorder.start();
+      } catch (err) {
+        alert("Microphone access denied or unavailable. Please allow microphone permission in browser settings or type your response in the text box.");
+      }
+    }
+
+    function clearRecording(idx) {
+      if (audioStore[idx] && audioStore[idx].url) {
+        URL.revokeObjectURL(audioStore[idx].url);
+      }
+      delete audioStore[idx];
+      const player = document.getElementById(`audioPlayer_${idx}`);
+      player.pause();
+      player.removeAttribute("src");
+      player.style.display = "none";
+      document.getElementById(`btnClear_${idx}`).style.display = "none";
+      document.getElementById(`btnRec_${idx}`).textContent = "Record Voice";
+      const status = document.getElementById(`recStatus_${idx}`);
+      status.style.color = "";
+      status.textContent = "No voice note recorded";
+    }
+
+    function collectAndValidate() {
+      const errors = [];
+      const name = document.getElementById("pName").value.trim();
+      const school = document.getElementById("pSchool").value.trim();
+      const date = document.getElementById("pDate").value;
+      const consentAll = Array.from(document.querySelectorAll(".consent-chk")).every(c => c.checked);
+
+      if (!name) errors.push("Section 1: Please enter your Full Name.");
+      if (!school) errors.push("Section 1: Please enter your School / Institution Name.");
+      if (!date) errors.push("Section 1: Please select the Date.");
+      if (!consentAll) errors.push("Section 1: Please tick all 3 Informed Consent checkboxes.");
+
+      const actionAreas = [];
+      ACTION_AREAS.forEach((title, idx) => {
+        const num = idx + 1;
+        const checked = document.querySelector(`input[name="stage_${num}"]:checked`);
+        const evYN = document.getElementById(`ev_yn_${num}`).value;
+        if (!checked) errors.push(`Part A (Item ${num}): Please select a stage (0–5).`);
+        if (!evYN) errors.push(`Part A (Item ${num}): Please select Yes or No for supporting evidence.`);
+        actionAreas.push({
+          itemNumber: num,
+          actionArea: title,
+          stageCode: checked ? parseInt(checked.value, 10) : null,
+          evidenceAvailable: evYN,
+          evidenceDescription: document.getElementById(`ev_desc_${num}`).value.trim()
+        });
+      });
+
+      const followContact = document.getElementById("followContact").value;
+      if (!followContact) errors.push("Part A: Please answer whether anyone contacted you since June 2026.");
+
+      const payload = {
+        formType: "LEDTECH_Complete_Unified_Submission",
+        submittedAt: new Date().toISOString(),
+        participantCode: document.getElementById("pCode").value.trim(),
+        participantName: name,
+        schoolName: school,
+        consentDate: date,
+        consentConfirmed: consentAll,
+        actionAreas,
+        followUpContactSinceJune: followContact,
+        followUpContactDetails: document.getElementById("followContactDesc").value.trim(),
+        interviewResponses: QUESTIONS.map((item, i) => ({
+          questionNumber: i + 1,
+          question: item.q,
+          writtenAnswer: document.getElementById(`txt_${i}`).value.trim(),
+          hasAudio: !!audioStore[i],
+          audioDurationSec: audioStore[i] ? audioStore[i].durationSec : 0,
+          audioMimeType: audioStore[i] ? audioStore[i].mimeType : "",
+          audioDataUrl: audioStore[i] ? audioStore[i].base64 : ""
+        }))
+      };
+
+      return { errors, payload };
+    }
+
+    function downloadCompletePackage() {
+      const { errors, payload } = collectAndValidate();
+      const box = document.getElementById("statusBox");
+      if (errors.length > 0) {
+        box.className = "status-msg status-error";
+        box.innerHTML = "<strong>Please complete these required items:</strong><ul style='margin:6px 0 0 18px;padding:0;'>" +
+          errors.map(e => `<li>${e}</li>`).join("") + "</ul>";
+        box.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+
+      const safeId = (payload.participantCode || payload.participantName.replace(/[^a-zA-Z0-9]/g, "_")).slice(0, 24);
+      const filename = `LEDTECH_Complete_${safeId}.json`;
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      box.className = "status-msg status-success";
+      box.innerHTML = `<strong>Complete!</strong> Your file <code>${filename}</code> has been downloaded (including all ratings, voice recordings, and text). Please share this file with the researcher via WhatsApp or email.`;
+    }
+
+    async function submitToCloud() {
+      if (!CLOUD_ENDPOINT_URL) return;
+      const { errors, payload } = collectAndValidate();
+      const box = document.getElementById("statusBox");
+      if (errors.length > 0) {
+        box.className = "status-msg status-error";
+        box.innerHTML = errors.join("<br>");
+        return;
+      }
+      box.className = "status-msg status-success";
+      box.textContent = "Uploading response and audio files... please wait.";
+      try {
+        await fetch(CLOUD_ENDPOINT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        box.innerHTML = "<strong>Submitted Online!</strong> Thank you—your complete response and voice recordings have been sent.";
+      } catch (e) {
+        box.className = "status-msg status-error";
+        box.textContent = "Online upload failed. Please click 'Download Complete Response File' instead.";
+      }
+    }
+  </script>
+</body>
+</html>
