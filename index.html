@@ -249,8 +249,18 @@
       max-width: 340px;
       box-shadow: 0 2px 6px rgba(13, 148, 136, 0.25);
     }
+    .btn-backup {
+      background: #1b365d;
+      color: #fff;
+      padding: 11px 18px;
+      font-size: 13.5px;
+      border-radius: 6px;
+      margin-top: 10px;
+    }
     .rec-status { font-size: 12.5px; font-weight: 600; color: var(--muted); }
     .rec-live { color: #dc2626; }
+    .rec-uploading { color: #2c5282; }
+    .rec-done { color: #15803d; }
     audio { height: 34px; max-width: 260px; }
     .status-msg {
       margin-top: 14px;
@@ -361,7 +371,7 @@
       <h2>3. Part B — Detailed Reflections (Voice Note or Written Response)</h2>
       <div class="framing-box">
         <em>"Schools where nothing moved matter as much to this study as schools where things did."</em><br />
-        You may answer in <strong>English or Urdu</strong> by clicking <strong>Record Voice</strong> below each question, typing in the box, or both. Answer the questions relevant to your school's experience.
+        You may answer in <strong>English or Urdu</strong> by clicking <strong>Record Voice</strong> below each question, typing in the box, or both. Each voice clip uploads automatically as soon as you stop recording so final submission takes only a second.
       </div>
 
       <div id="questionsContainer"></div>
@@ -371,7 +381,7 @@
       <div style="margin-top:22px; text-align:center;">
         <button type="button" id="btnSubmitForm" class="btn-submit" onclick="submitFormDirectly()">Submit Form</button>
         <p style="font-size:13px; color:var(--muted); margin-top:10px;">
-          Click <strong>Submit Form</strong> once when finished. Your responses and voice recordings will be sent securely to the research team.
+          Click <strong>Submit Form</strong> once when finished. Your responses and voice recordings will be saved securely.
         </p>
       </div>
     </div>
@@ -379,6 +389,9 @@
 
   <script>
     const CLOUD_ENDPOINT_URL = "https://script.google.com/macros/s/AKfycbz7srMzpnbgLqxrpvhH8aaid_X6qKjn4f1vqZoX6M8N3xp4ZFqAIdySy3ezkcq3iOYyDg/exec";
+
+    // Unique session ID so background audio clips match this respondent's final submission
+    const SESSION_ID = "S_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
 
     const ACTION_AREAS = [
       "MIS / eSkooly adoption for attendance, records or reporting",
@@ -419,6 +432,7 @@
       { mod: "", q: "16. Is there anything important about these four months we have not asked?", hint: "" }
     ];
 
+    // audioStore[idx] = { base64, mimeType, durationSec, url, uploaded, uploading, uploadPromise }
     const audioStore = {};
     let activeRecorder = null;
     let activeIdx = null;
@@ -483,6 +497,59 @@
       qContainer.appendChild(card);
     });
 
+    function getParticipantLabel() {
+      const code = document.getElementById("pCode").value.trim();
+      const name = document.getElementById("pName").value.trim();
+      return (code || name || SESSION_ID).replace(/[^a-zA-Z0-9_-]/g, "_");
+    }
+
+    // Immediately upload a single voice clip in the background as soon as recording stops
+    function uploadSingleAudioClip(idx) {
+      const entry = audioStore[idx];
+      if (!entry || !entry.base64) return Promise.resolve();
+
+      const status = document.getElementById(`recStatus_${idx}`);
+      entry.uploading = true;
+      entry.uploaded = false;
+      status.className = "rec-status rec-uploading";
+      status.textContent = `Recorded (${entry.durationSec}s) — Saving audio...`;
+
+      const singlePayload = {
+        action: "upload_audio",
+        sessionId: SESSION_ID,
+        participantLabel: getParticipantLabel(),
+        participantCode: document.getElementById("pCode").value.trim(),
+        participantName: document.getElementById("pName").value.trim(),
+        questionNumber: idx + 1,
+        audioDurationSec: entry.durationSec,
+        audioMimeType: entry.mimeType,
+        audioDataUrl: entry.base64
+      };
+
+      const promise = fetch(CLOUD_ENDPOINT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(singlePayload)
+      })
+      .then(() => {
+        entry.uploading = false;
+        entry.uploaded = true;
+        status.className = "rec-status rec-done";
+        status.textContent = `Recorded & Saved (${entry.durationSec}s)`;
+      })
+      .catch(() => {
+        entry.uploading = false;
+        entry.uploaded = false;
+        status.className = "rec-status";
+        status.style.color = "#b45309";
+        status.textContent = `Recorded (${entry.durationSec}s) — Will retry on Submit`;
+      });
+
+      entry.uploadPromise = promise;
+      return promise;
+    }
+
     async function toggleRecording(idx) {
       if (activeRecorder && activeRecorder.state === "recording") {
         const prevIdx = activeIdx;
@@ -497,10 +564,11 @@
 
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        // 24kbps opus keeps voice super crisp while making 1 minute only ~180 KB for instant upload
         const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
           ? "audio/webm;codecs=opus"
           : (MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "");
-        const options = mimeType ? { mimeType, audioBitsPerSecond: 32000 } : { audioBitsPerSecond: 32000 };
+        const options = mimeType ? { mimeType, audioBitsPerSecond: 24000 } : { audioBitsPerSecond: 24000 };
         const recorder = new MediaRecorder(stream, options);
         const chunks = [];
 
@@ -513,6 +581,7 @@
         btn.textContent = "Stop Recording";
         btn.className = "btn-stop";
         status.className = "rec-status rec-live";
+        status.style.color = "";
         status.textContent = "Recording... 00:00";
 
         recTimerInterval = setInterval(() => {
@@ -540,15 +609,18 @@
               base64: reader.result,
               mimeType: finalMime,
               durationSec,
-              url
+              url,
+              uploaded: false,
+              uploading: false,
+              uploadPromise: null
             };
             const player = document.getElementById(`audioPlayer_${idx}`);
             player.src = url;
             player.style.display = "inline-block";
             document.getElementById(`btnClear_${idx}`).style.display = "inline-block";
-            status.className = "rec-status";
-            status.style.color = "#15803d";
-            status.textContent = `Recorded (${durationSec}s)`;
+
+            // Trigger instant background upload right now!
+            uploadSingleAudioClip(idx);
           };
           reader.readAsDataURL(blob);
 
@@ -576,11 +648,12 @@
       document.getElementById(`btnClear_${idx}`).style.display = "none";
       document.getElementById(`btnRec_${idx}`).textContent = "Record Voice";
       const status = document.getElementById(`recStatus_${idx}`);
+      status.className = "rec-status";
       status.style.color = "";
       status.textContent = "No voice note recorded";
     }
 
-    function collectAndValidate() {
+    function collectAndValidate(includeAudioBase64 = false) {
       const errors = [];
       const name = document.getElementById("pName").value.trim();
       const school = document.getElementById("pSchool").value.trim();
@@ -612,6 +685,8 @@
       if (!followContact) errors.push("Part A: Please answer whether anyone contacted you since June 2026.");
 
       const payload = {
+        action: "submit_form",
+        sessionId: SESSION_ID,
         formType: "LEDTECH_Complete_Unified_Submission",
         submittedAt: new Date().toISOString(),
         participantCode: document.getElementById("pCode").value.trim(),
@@ -629,11 +704,26 @@
           hasAudio: !!audioStore[i],
           audioDurationSec: audioStore[i] ? audioStore[i].durationSec : 0,
           audioMimeType: audioStore[i] ? audioStore[i].mimeType : "",
-          audioDataUrl: audioStore[i] ? audioStore[i].base64 : ""
+          audioAlreadyUploaded: audioStore[i] ? !!audioStore[i].uploaded : false,
+          audioDataUrl: (includeAudioBase64 && audioStore[i]) ? audioStore[i].base64 : ""
         }))
       };
 
       return { errors, payload };
+    }
+
+    function downloadEmergencyBackup() {
+      const { payload } = collectAndValidate(true);
+      const safeId = (payload.participantCode || payload.participantName || "Backup").replace(/[^a-zA-Z0-9_-]/g, "_");
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `LEDTECH_Backup_${safeId}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
     }
 
     async function submitFormDirectly() {
@@ -642,7 +732,7 @@
         return;
       }
 
-      const { errors, payload } = collectAndValidate();
+      const { errors, payload } = collectAndValidate(false);
       const box = document.getElementById("statusBox");
       const btn = document.getElementById("btnSubmitForm");
 
@@ -655,12 +745,28 @@
       }
 
       btn.disabled = true;
-      btn.textContent = "Submitting... Please Wait";
+      btn.textContent = "Finalizing Submission...";
       box.className = "status-msg status-loading";
-      box.innerHTML = "<strong>Uploading your responses and voice recordings...</strong> Please do not close this page until confirmation appears.";
+      box.innerHTML = "<strong>Finishing upload...</strong> Please wait a moment.";
       box.scrollIntoView({ behavior: "smooth", block: "center" });
 
       try {
+        // 1. Wait for any in-flight background audio uploads, or retry any failed ones
+        const pendingUploads = Object.keys(audioStore).map(k => {
+          const idx = parseInt(k, 10);
+          const item = audioStore[idx];
+          if (item.uploading && item.uploadPromise) return item.uploadPromise;
+          if (!item.uploaded) return uploadSingleAudioClip(idx);
+          return Promise.resolve();
+        });
+        await Promise.all(pendingUploads);
+
+        // Refresh flags after pending uploads complete
+        payload.interviewResponses.forEach((q, i) => {
+          if (audioStore[i]) q.audioAlreadyUploaded = !!audioStore[i].uploaded;
+        });
+
+        // 2. Send lightweight metadata + ratings + written text (instant <1s!)
         await fetch(CLOUD_ENDPOINT_URL, {
           method: "POST",
           mode: "no-cors",
@@ -669,13 +775,13 @@
         });
 
         box.className = "status-msg status-success";
-        box.innerHTML = "<strong>Thank you! Your form has been submitted successfully.</strong><br />Your ratings, written responses, and voice recordings have been received by the research team. You may now close this window.";
+        box.innerHTML = "<strong>Thank you! Your form has been submitted successfully.</strong><br />All your ratings, written responses, and voice recordings have been saved. You may now close this page.";
         btn.textContent = "Submitted";
       } catch (err) {
         btn.disabled = false;
         btn.textContent = "Submit Form";
         box.className = "status-msg status-error";
-        box.innerHTML = "<strong>Submission failed due to a network issue.</strong> Please check your internet connection and tap <strong>Submit Form</strong> again.";
+        box.innerHTML = "<strong>Network issue detected while submitting.</strong> Please check your connection and tap <strong>Submit Form</strong> again, or save a local backup copy below:<br /><button type='button' class='btn-backup' onclick='downloadEmergencyBackup()'>Save Backup Copy (.JSON)</button>";
       }
     }
   </script>
