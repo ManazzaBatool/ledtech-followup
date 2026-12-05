@@ -232,9 +232,7 @@
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      transition: opacity 0.15s ease;
     }
-    button:hover { opacity: 0.92; }
     button:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-rec { background: #dc2626; color: #fff; }
     .btn-stop { background: #1e293b; color: #fff; }
@@ -301,33 +299,33 @@
       <div class="form-grid" style="margin-top:14px;">
         <div>
           <label for="pCode">Participant Code (if assigned, e.g., P07)</label>
-          <input type="text" id="pCode" placeholder="e.g., P07 (optional)" />
+          <input type="text" id="pCode" placeholder="e.g., P07 (optional)" oninput="saveDraft()" />
         </div>
         <div>
           <label for="pName">Full Name <span style="color:var(--danger)">*</span></label>
-          <input type="text" id="pName" placeholder="Enter your full name" />
+          <input type="text" id="pName" placeholder="Enter your full name" oninput="saveDraft()" />
         </div>
         <div>
           <label for="pSchool">School / Institution Name <span style="color:var(--danger)">*</span></label>
-          <input type="text" id="pSchool" placeholder="Enter your school name" />
+          <input type="text" id="pSchool" placeholder="Enter your school name" oninput="saveDraft()" />
         </div>
         <div>
           <label for="pDate">Date <span style="color:var(--danger)">*</span></label>
-          <input type="date" id="pDate" />
+          <input type="date" id="pDate" onchange="saveDraft()" />
         </div>
       </div>
 
       <div style="margin-top:16px;">
         <label class="consent-item">
-          <input type="checkbox" class="consent-chk" />
+          <input type="checkbox" class="consent-chk" onchange="saveDraft()" />
           <span>I have read and understood the study information, and I understand my participation is voluntary and I may withdraw up to the point of analysis. <span style="color:var(--danger)">*</span></span>
         </label>
         <label class="consent-item">
-          <input type="checkbox" class="consent-chk" />
+          <input type="checkbox" class="consent-chk" onchange="saveDraft()" />
           <span>I consent to my voice recordings and written responses being transcribed, de-identified, and used (as anonymised quotations) in academic publications. <span style="color:var(--danger)">*</span></span>
         </label>
         <label class="consent-item">
-          <input type="checkbox" class="consent-chk" />
+          <input type="checkbox" class="consent-chk" onchange="saveDraft()" />
           <span><strong>I agree to take part in this study.</strong> <span style="color:var(--danger)">*</span></span>
         </label>
       </div>
@@ -353,7 +351,7 @@
       <div class="form-grid" style="margin-top:16px; padding-top:14px; border-top:1px solid #e2e8f0;">
         <div>
           <label for="followContact">Since June 2026, has anyone from the LEDTECH team contacted you about implementation? <span style="color:var(--danger)">*</span></label>
-          <select id="followContact">
+          <select id="followContact" onchange="saveDraft()">
             <option value="">-- Select Yes or No --</option>
             <option value="No">No</option>
             <option value="Yes">Yes</option>
@@ -361,7 +359,7 @@
         </div>
         <div>
           <label for="followContactDesc">If Yes, briefly describe the contact</label>
-          <input type="text" id="followContactDesc" placeholder="e.g., WhatsApp check-in, call, visit..." />
+          <input type="text" id="followContactDesc" placeholder="e.g., WhatsApp check-in, call, visit..." oninput="saveDraft()" />
         </div>
       </div>
     </div>
@@ -371,7 +369,7 @@
       <h2>3. Part B — Detailed Reflections (Voice Note or Written Response)</h2>
       <div class="framing-box">
         <em>"Schools where nothing moved matter as much to this study as schools where things did."</em><br />
-        You may answer in <strong>English or Urdu</strong> by clicking <strong>Record Voice</strong> below each question, typing in the box, or both. Each voice clip uploads automatically as soon as you stop recording so final submission takes only a second.
+        You may answer in <strong>English or Urdu</strong> by clicking <strong>Record Voice</strong> below each question, typing in the box, or both. Each voice clip saves automatically as soon as you stop recording so final submission is instant.
       </div>
 
       <div id="questionsContainer"></div>
@@ -389,8 +387,7 @@
 
   <script>
     const CLOUD_ENDPOINT_URL = "https://script.google.com/macros/s/AKfycbz7srMzpnbgLqxrpvhH8aaid_X6qKjn4f1vqZoX6M8N3xp4ZFqAIdySy3ezkcq3iOYyDg/exec";
-
-    // Unique session ID so background audio clips match this respondent's final submission
+    const DRAFT_STORAGE_KEY = "LEDTECH_FORM_DRAFT_V1";
     const SESSION_ID = "S_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
 
     const ACTION_AREAS = [
@@ -432,16 +429,17 @@
       { mod: "", q: "16. Is there anything important about these four months we have not asked?", hint: "" }
     ];
 
-    // audioStore[idx] = { base64, mimeType, durationSec, url, uploaded, uploading, uploadPromise }
     const audioStore = {};
     let activeRecorder = null;
     let activeIdx = null;
     let recStartTime = 0;
     let recTimerInterval = null;
+    let uploadQueueChain = Promise.resolve(); // Sequential queue prevents network congestion
 
     document.getElementById("pDate").value = new Date().toISOString().split("T")[0];
 
-    const areaContainer = document.getElementById("actionAreasContainer");
+    // Build Part A (DocumentFragment for zero DOM reflow lag)
+    const areaFrag = document.createDocumentFragment();
     ACTION_AREAS.forEach((title, idx) => {
       const num = idx + 1;
       const div = document.createElement("div");
@@ -451,7 +449,7 @@
         <div class="stage-options">
           ${STAGES.map(s => `
             <label class="stage-pill">
-              <input type="radio" name="stage_${num}" value="${s.val}" />
+              <input type="radio" name="stage_${num}" value="${s.val}" onchange="saveDraft()" />
               <span>${s.label}</span>
             </label>
           `).join("")}
@@ -459,7 +457,7 @@
         <div class="evidence-row">
           <div>
             <label for="ev_yn_${num}">Supporting evidence? <span style="color:var(--danger)">*</span></label>
-            <select id="ev_yn_${num}">
+            <select id="ev_yn_${num}" onchange="saveDraft()">
               <option value="">-- Select --</option>
               <option value="No">No</option>
               <option value="Yes">Yes</option>
@@ -467,19 +465,21 @@
           </div>
           <div>
             <label for="ev_desc_${num}">If Yes, briefly describe the document/artefact</label>
-            <input type="text" id="ev_desc_${num}" placeholder="e.g., signed policy, attendance screenshot, lesson plan..." />
+            <input type="text" id="ev_desc_${num}" placeholder="e.g., signed policy, attendance screenshot, lesson plan..." oninput="saveDraft()" />
           </div>
         </div>
       `;
-      areaContainer.appendChild(div);
+      areaFrag.appendChild(div);
     });
+    document.getElementById("actionAreasContainer").appendChild(areaFrag);
 
-    const qContainer = document.getElementById("questionsContainer");
+    // Build Part B (DocumentFragment for zero DOM reflow lag)
+    const qFrag = document.createDocumentFragment();
     QUESTIONS.forEach((item, i) => {
       if (item.mod) {
         const h = document.createElement("h3");
         h.textContent = item.mod;
-        qContainer.appendChild(h);
+        qFrag.appendChild(h);
       }
       const card = document.createElement("div");
       card.className = "q-card";
@@ -492,10 +492,72 @@
           <audio id="audioPlayer_${i}" controls style="display:none;"></audio>
           <button type="button" class="btn-clear" id="btnClear_${i}" style="display:none;" onclick="clearRecording(${i})">Delete Audio</button>
         </div>
-        <textarea id="txt_${i}" placeholder="Optional: type your response or key points here..."></textarea>
+        <textarea id="txt_${i}" placeholder="Optional: type your response or key points here..." oninput="saveDraft()"></textarea>
       `;
-      qContainer.appendChild(card);
+      qFrag.appendChild(card);
     });
+    document.getElementById("questionsContainer").appendChild(qFrag);
+
+    // Auto-save & restore text/selections locally so accidental refresh never loses work
+    let draftTimer = null;
+    function saveDraft() {
+      clearTimeout(draftTimer);
+      draftTimer = setTimeout(() => {
+        try {
+          const draft = {
+            pCode: document.getElementById("pCode").value,
+            pName: document.getElementById("pName").value,
+            pSchool: document.getElementById("pSchool").value,
+            pDate: document.getElementById("pDate").value,
+            consents: Array.from(document.querySelectorAll(".consent-chk")).map(c => c.checked),
+            followContact: document.getElementById("followContact").value,
+            followContactDesc: document.getElementById("followContactDesc").value,
+            areas: ACTION_AREAS.map((_, idx) => {
+              const num = idx + 1;
+              const r = document.querySelector(`input[name="stage_${num}"]:checked`);
+              return {
+                stage: r ? r.value : "",
+                evYN: document.getElementById(`ev_yn_${num}`).value,
+                evDesc: document.getElementById(`ev_desc_${num}`).value
+              };
+            }),
+            texts: QUESTIONS.map((_, i) => document.getElementById(`txt_${i}`).value)
+          };
+          localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
+        } catch (e) {}
+      }, 400);
+    }
+
+    (function restoreDraft() {
+      try {
+        const raw = localStorage.getItem(DRAFT_STORAGE_KEY);
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        if (d.pCode) document.getElementById("pCode").value = d.pCode;
+        if (d.pName) document.getElementById("pName").value = d.pName;
+        if (d.pSchool) document.getElementById("pSchool").value = d.pSchool;
+        if (d.pDate) document.getElementById("pDate").value = d.pDate;
+        if (Array.isArray(d.consents)) {
+          document.querySelectorAll(".consent-chk").forEach((c, i) => { c.checked = !!d.consents[i]; });
+        }
+        if (d.followContact) document.getElementById("followContact").value = d.followContact;
+        if (d.followContactDesc) document.getElementById("followContactDesc").value = d.followContactDesc;
+        if (Array.isArray(d.areas)) {
+          d.areas.forEach((a, idx) => {
+            const num = idx + 1;
+            if (a.stage !== "") {
+              const radio = document.querySelector(`input[name="stage_${num}"][value="${a.stage}"]`);
+              if (radio) radio.checked = true;
+            }
+            if (a.evYN) document.getElementById(`ev_yn_${num}`).value = a.evYN;
+            if (a.evDesc) document.getElementById(`ev_desc_${num}`).value = a.evDesc;
+          });
+        }
+        if (Array.isArray(d.texts)) {
+          d.texts.forEach((t, i) => { if (t) document.getElementById(`txt_${i}`).value = t; });
+        }
+      } catch (e) {}
+    })();
 
     function getParticipantLabel() {
       const code = document.getElementById("pCode").value.trim();
@@ -503,8 +565,7 @@
       return (code || name || SESSION_ID).replace(/[^a-zA-Z0-9_-]/g, "_");
     }
 
-    // Immediately upload a single voice clip in the background as soon as recording stops
-    function uploadSingleAudioClip(idx) {
+    function enqueueAudioUpload(idx) {
       const entry = audioStore[idx];
       if (!entry || !entry.base64) return Promise.resolve();
 
@@ -512,6 +573,7 @@
       entry.uploading = true;
       entry.uploaded = false;
       status.className = "rec-status rec-uploading";
+      status.style.color = "";
       status.textContent = `Recorded (${entry.durationSec}s) — Saving audio...`;
 
       const singlePayload = {
@@ -526,7 +588,7 @@
         audioDataUrl: entry.base64
       };
 
-      const promise = fetch(CLOUD_ENDPOINT_URL, {
+      const task = () => fetch(CLOUD_ENDPOINT_URL, {
         method: "POST",
         mode: "no-cors",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
@@ -535,6 +597,7 @@
       .then(() => {
         entry.uploading = false;
         entry.uploaded = true;
+        entry.base64 = ""; // Free RAM immediately once uploaded
         status.className = "rec-status rec-done";
         status.textContent = `Recorded & Saved (${entry.durationSec}s)`;
       })
@@ -546,8 +609,9 @@
         status.textContent = `Recorded (${entry.durationSec}s) — Will retry on Submit`;
       });
 
-      entry.uploadPromise = promise;
-      return promise;
+      uploadQueueChain = uploadQueueChain.then(task, task);
+      entry.uploadPromise = uploadQueueChain;
+      return uploadQueueChain;
     }
 
     async function toggleRecording(idx) {
@@ -564,11 +628,11 @@
 
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        // 24kbps opus keeps voice super crisp while making 1 minute only ~180 KB for instant upload
+        // 16kbps Opus: crisp voice clarity, ~120KB/min for ultra-fast upload on mobile data
         const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
           ? "audio/webm;codecs=opus"
           : (MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "");
-        const options = mimeType ? { mimeType, audioBitsPerSecond: 24000 } : { audioBitsPerSecond: 24000 };
+        const options = mimeType ? { mimeType, audioBitsPerSecond: 16000 } : { audioBitsPerSecond: 16000 };
         const recorder = new MediaRecorder(stream, options);
         const chunks = [];
 
@@ -619,8 +683,7 @@
             player.style.display = "inline-block";
             document.getElementById(`btnClear_${idx}`).style.display = "inline-block";
 
-            // Trigger instant background upload right now!
-            uploadSingleAudioClip(idx);
+            enqueueAudioUpload(idx);
           };
           reader.readAsDataURL(blob);
 
@@ -630,7 +693,7 @@
           activeIdx = null;
         };
 
-        recorder.start();
+        recorder.start(1000); // Collect chunks every 1s smoothly
       } catch (err) {
         alert("Microphone access denied or unavailable. Please allow microphone permission in browser settings or type your response in the text box.");
       }
@@ -653,7 +716,7 @@
       status.textContent = "No voice note recorded";
     }
 
-    function collectAndValidate(includeAudioBase64 = false) {
+    function collectAndValidate() {
       const errors = [];
       const name = document.getElementById("pName").value.trim();
       const school = document.getElementById("pSchool").value.trim();
@@ -704,8 +767,7 @@
           hasAudio: !!audioStore[i],
           audioDurationSec: audioStore[i] ? audioStore[i].durationSec : 0,
           audioMimeType: audioStore[i] ? audioStore[i].mimeType : "",
-          audioAlreadyUploaded: audioStore[i] ? !!audioStore[i].uploaded : false,
-          audioDataUrl: (includeAudioBase64 && audioStore[i]) ? audioStore[i].base64 : ""
+          audioAlreadyUploaded: audioStore[i] ? !!audioStore[i].uploaded : false
         }))
       };
 
@@ -713,7 +775,7 @@
     }
 
     function downloadEmergencyBackup() {
-      const { payload } = collectAndValidate(true);
+      const { payload } = collectAndValidate();
       const safeId = (payload.participantCode || payload.participantName || "Backup").replace(/[^a-zA-Z0-9_-]/g, "_");
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -732,7 +794,7 @@
         return;
       }
 
-      const { errors, payload } = collectAndValidate(false);
+      const { errors, payload } = collectAndValidate();
       const box = document.getElementById("statusBox");
       const btn = document.getElementById("btnSubmitForm");
 
@@ -751,28 +813,29 @@
       box.scrollIntoView({ behavior: "smooth", block: "center" });
 
       try {
-        // 1. Wait for any in-flight background audio uploads, or retry any failed ones
-        const pendingUploads = Object.keys(audioStore).map(k => {
-          const idx = parseInt(k, 10);
-          const item = audioStore[idx];
-          if (item.uploading && item.uploadPromise) return item.uploadPromise;
-          if (!item.uploaded) return uploadSingleAudioClip(idx);
-          return Promise.resolve();
-        });
-        await Promise.all(pendingUploads);
+        // Wait for sequential audio upload queue to finish any remaining clip
+        await uploadQueueChain;
 
-        // Refresh flags after pending uploads complete
+        // Retry any clip that failed earlier
+        for (const k of Object.keys(audioStore)) {
+          const idx = parseInt(k, 10);
+          if (!audioStore[idx].uploaded && audioStore[idx].base64) {
+            await enqueueAudioUpload(idx);
+          }
+        }
+
         payload.interviewResponses.forEach((q, i) => {
           if (audioStore[i]) q.audioAlreadyUploaded = !!audioStore[i].uploaded;
         });
 
-        // 2. Send lightweight metadata + ratings + written text (instant <1s!)
         await fetch(CLOUD_ENDPOINT_URL, {
           method: "POST",
           mode: "no-cors",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify(payload)
         });
+
+        try { localStorage.removeItem(DRAFT_STORAGE_KEY); } catch (e) {}
 
         box.className = "status-msg status-success";
         box.innerHTML = "<strong>Thank you! Your form has been submitted successfully.</strong><br />All your ratings, written responses, and voice recordings have been saved. You may now close this page.";
