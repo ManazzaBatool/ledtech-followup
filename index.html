@@ -225,6 +225,56 @@
       border-radius: 7px;
       margin-bottom: 10px;
     }
+    .attach-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .attach-list:empty {
+      margin-bottom: 0;
+    }
+    .attach-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #e2e8f0;
+      color: #1e293b;
+      border-radius: 14px;
+      padding: 3px 10px;
+      font-size: 12px;
+    }
+    .attach-chip-status {
+      font-weight: 600;
+      font-size: 11px;
+    }
+    .attach-chip button {
+      border: none;
+      background: none;
+      cursor: pointer;
+      color: var(--danger);
+      font-weight: 700;
+      padding: 0 2px;
+      font-size: 14px;
+      line-height: 1;
+    }
+    .btn-attach {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin: 0;
+      cursor: pointer;
+      background: #fff;
+      color: #334155;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .btn-attach:hover {
+      background: #f1f5f9;
+    }
     button {
       border: none;
       border-radius: 6px;
@@ -366,10 +416,10 @@
 
     <!-- Section 3: Part B - 16 Voice / Written Interview Questions -->
     <div class="card">
-      <h2>3. Part B — Detailed Reflections (Voice Note or Written Response)</h2>
+      <h2>3. Part B — Detailed Reflections (Voice Note, Files, or Written Response)</h2>
       <div class="framing-box">
         <em>"Schools where nothing moved matter as much to this study as schools where things did."</em><br />
-        You may answer in <strong>English or Urdu</strong> by clicking <strong>Record Voice</strong> below each question, typing in the box, or both. Each voice clip saves automatically as soon as you stop recording so final submission is instant.
+        You may answer in <strong>English or Urdu</strong> by clicking <strong>Record Voice</strong> below each question, typing in the box, attaching supporting files (photos, screenshots, PDFs, or documents), or any combination. Each voice clip and file saves automatically so final submission is instant.
       </div>
 
       <div id="questionsContainer"></div>
@@ -379,7 +429,7 @@
       <div style="margin-top:22px; text-align:center;">
         <button type="button" id="btnSubmitForm" class="btn-submit" onclick="submitFormDirectly()">Submit Form</button>
         <p style="font-size:13px; color:var(--muted); margin-top:10px;">
-          Click <strong>Submit Form</strong> once when finished. Your responses and voice recordings will be saved securely.
+          Click <strong>Submit Form</strong> once when finished. Your responses, voice recordings, and attached files will be saved securely.
         </p>
       </div>
     </div>
@@ -389,6 +439,7 @@
     const CLOUD_ENDPOINT_URL = "https://script.google.com/macros/s/AKfycbz7srMzpnbgLqxrpvhH8aaid_X6qKjn4f1vqZoX6M8N3xp4ZFqAIdySy3ezkcq3iOYyDg/exec";
     const DRAFT_STORAGE_KEY = "LEDTECH_FORM_DRAFT_V1";
     const SESSION_ID = "S_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+    const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB per file
 
     const ACTION_AREAS = [
       "MIS / eSkooly adoption for attendance, records or reporting",
@@ -418,7 +469,7 @@
       { mod: "Module 2: Pillar-Level Action (Answer for areas you engaged with)", q: "5. MIS / eSkooly (the cohort's top-rated module): what has actually happened?", hint: "Which modules are used, who operates them, and what broke or stalled?" },
       { mod: "", q: "6. AI-assisted instruction: has anything reached classrooms? Please share one concrete example.", hint: "" },
       { mod: "", q: "7. Governance and safety: is there now any written rule or decision on AI, technology use, or student data? Who approved it?", hint: "" },
-      { mod: "Module 3: Supporting Evidence", q: "8. Do you have any supporting document you could share (policy, lesson plan, rubric, training record, minutes, or de-identified screenshot)?", hint: "You may share supporting documents via WhatsApp/email if available." },
+      { mod: "Module 3: Supporting Evidence", q: "8. Do you have any supporting document you could share (policy, lesson plan, rubric, training record, minutes, or de-identified screenshot)?", hint: "You may attach multiple images, screenshots, or documents directly below." },
       { mod: "", q: "9. If not available: is it drafted, verbal, or planned? Who else in the school could describe it?", hint: "" },
       { mod: "Module 4: Enablers and Constraints", q: "10. What made the difference in the one thing that did move?", hint: "" },
       { mod: "", q: "11. What has been the single biggest obstacle, and how did you respond?", hint: "" },
@@ -430,6 +481,7 @@
     ];
 
     const audioStore = {};
+    const attachmentStore = {}; // Keyed by question index -> array of file entries
     let activeRecorder = null;
     let activeIdx = null;
     let recStartTime = 0;
@@ -491,7 +543,17 @@
           <span class="rec-status" id="recStatus_${i}">No voice note recorded</span>
           <audio id="audioPlayer_${i}" controls style="display:none;"></audio>
           <button type="button" class="btn-clear" id="btnClear_${i}" style="display:none;" onclick="clearRecording(${i})">Delete Audio</button>
+          <label class="btn-attach" for="fileInput_${i}">📎 Attach Files</label>
+          <input
+            type="file"
+            id="fileInput_${i}"
+            multiple
+            accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.ppt,.pptx"
+            style="display:none;"
+            onchange="handleFileAttach(${i}, this)"
+          />
         </div>
+        <div class="attach-list" id="attachList_${i}"></div>
         <textarea id="txt_${i}" placeholder="Optional: type your response or key points here..." oninput="saveDraft()"></textarea>
       `;
       qFrag.appendChild(card);
@@ -563,6 +625,120 @@
       const code = document.getElementById("pCode").value.trim();
       const name = document.getElementById("pName").value.trim();
       return (code || name || SESSION_ID).replace(/[^a-zA-Z0-9_-]/g, "_");
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    function renderAttachments(idx) {
+      const listEl = document.getElementById(`attachList_${idx}`);
+      const items = attachmentStore[idx] || [];
+      if (!items.length) {
+        listEl.innerHTML = "";
+        return;
+      }
+      listEl.innerHTML = items.map((entry, fIdx) => {
+        const statusColor = entry.uploaded ? "#15803d" : (entry.uploading ? "#2c5282" : "#b45309");
+        const statusText = entry.uploaded ? "Saved" : (entry.uploading ? "Saving..." : "Pending");
+        return `
+          <span class="attach-chip">
+            <span>${escapeHtml(entry.originalName)}</span>
+            <span class="attach-chip-status" style="color:${statusColor};">(${statusText})</span>
+            <button type="button" title="Remove file" onclick="removeAttachment(${idx}, ${fIdx})">&times;</button>
+          </span>
+        `;
+      }).join("");
+    }
+
+    function removeAttachment(idx, fIdx) {
+      if (!attachmentStore[idx]) return;
+      attachmentStore[idx].splice(fIdx, 1);
+      renderAttachments(idx);
+    }
+
+    function enqueueAttachmentUpload(idx, entry) {
+      if (!entry || !entry.base64) return Promise.resolve();
+
+      entry.uploading = true;
+      entry.uploaded = false;
+      renderAttachments(idx);
+
+      const filePayload = {
+        action: "upload_attachment",
+        sessionId: SESSION_ID,
+        participantLabel: getParticipantLabel(),
+        participantCode: document.getElementById("pCode").value.trim(),
+        participantName: document.getElementById("pName").value.trim(),
+        questionNumber: idx + 1,
+        fileName: entry.savedName,
+        originalFileName: entry.originalName,
+        fileMimeType: entry.mimeType,
+        fileSizeBytes: entry.size,
+        fileDataUrl: entry.base64
+      };
+
+      const task = () => fetch(CLOUD_ENDPOINT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(filePayload)
+      })
+      .then(() => {
+        entry.uploading = false;
+        entry.uploaded = true;
+        entry.base64 = ""; // Free RAM immediately once uploaded
+        renderAttachments(idx);
+      })
+      .catch(() => {
+        entry.uploading = false;
+        entry.uploaded = false;
+        renderAttachments(idx);
+      });
+
+      uploadQueueChain = uploadQueueChain.then(task, task);
+      return uploadQueueChain;
+    }
+
+    function handleFileAttach(idx, input) {
+      const files = Array.from(input.files || []);
+      if (!files.length) return;
+      if (!attachmentStore[idx]) attachmentStore[idx] = [];
+
+      files.forEach(file => {
+        if (file.size > MAX_FILE_SIZE_BYTES) {
+          alert(`"${file.name}" exceeds the 10 MB limit. Please select a smaller file.`);
+          return;
+        }
+        const duplicate = attachmentStore[idx].some(
+          f => f.originalName === file.name && f.size === file.size
+        );
+        if (duplicate) return;
+
+        const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const entry = {
+          originalName: file.name,
+          savedName: `${getParticipantLabel()}_Q${idx + 1}_ATT_${safeFileName}`,
+          mimeType: file.type || "application/octet-stream",
+          size: file.size,
+          base64: "",
+          uploaded: false,
+          uploading: false
+        };
+        attachmentStore[idx].push(entry);
+        renderAttachments(idx);
+
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          entry.base64 = reader.result;
+          enqueueAttachmentUpload(idx, entry);
+        };
+        reader.readAsDataURL(file);
+      });
+
+      input.value = ""; // Allow selecting the same file again if previously removed
     }
 
     function enqueueAudioUpload(idx) {
@@ -760,15 +936,26 @@
         actionAreas,
         followUpContactSinceJune: followContact,
         followUpContactDetails: document.getElementById("followContactDesc").value.trim(),
-        interviewResponses: QUESTIONS.map((item, i) => ({
-          questionNumber: i + 1,
-          question: item.q,
-          writtenAnswer: document.getElementById(`txt_${i}`).value.trim(),
-          hasAudio: !!audioStore[i],
-          audioDurationSec: audioStore[i] ? audioStore[i].durationSec : 0,
-          audioMimeType: audioStore[i] ? audioStore[i].mimeType : "",
-          audioAlreadyUploaded: audioStore[i] ? !!audioStore[i].uploaded : false
-        }))
+        interviewResponses: QUESTIONS.map((item, i) => {
+          const atts = attachmentStore[i] || [];
+          return {
+            questionNumber: i + 1,
+            question: item.q,
+            writtenAnswer: document.getElementById(`txt_${i}`).value.trim(),
+            hasAudio: !!audioStore[i],
+            audioDurationSec: audioStore[i] ? audioStore[i].durationSec : 0,
+            audioMimeType: audioStore[i] ? audioStore[i].mimeType : "",
+            audioAlreadyUploaded: audioStore[i] ? !!audioStore[i].uploaded : false,
+            attachmentCount: atts.length,
+            attachments: atts.map(f => ({
+              savedName: f.savedName,
+              originalName: f.originalName,
+              mimeType: f.mimeType,
+              sizeBytes: f.size,
+              uploaded: !!f.uploaded
+            }))
+          };
+        })
       };
 
       return { errors, payload };
@@ -813,10 +1000,10 @@
       box.scrollIntoView({ behavior: "smooth", block: "center" });
 
       try {
-        // Wait for sequential audio upload queue to finish any remaining clip
+        // Wait for sequential audio & attachment upload queue to finish any remaining items
         await uploadQueueChain;
 
-        // Retry any clip that failed earlier
+        // Retry any audio clip that failed earlier
         for (const k of Object.keys(audioStore)) {
           const idx = parseInt(k, 10);
           if (!audioStore[idx].uploaded && audioStore[idx].base64) {
@@ -824,8 +1011,27 @@
           }
         }
 
+        // Retry any attachment that failed earlier
+        for (const k of Object.keys(attachmentStore)) {
+          const idx = parseInt(k, 10);
+          for (const entry of attachmentStore[idx]) {
+            if (!entry.uploaded && entry.base64) {
+              await enqueueAttachmentUpload(idx, entry);
+            }
+          }
+        }
+
         payload.interviewResponses.forEach((q, i) => {
           if (audioStore[i]) q.audioAlreadyUploaded = !!audioStore[i].uploaded;
+          if (attachmentStore[i]) {
+            q.attachments = attachmentStore[i].map(f => ({
+              savedName: f.savedName,
+              originalName: f.originalName,
+              mimeType: f.mimeType,
+              sizeBytes: f.size,
+              uploaded: !!f.uploaded
+            }));
+          }
         });
 
         await fetch(CLOUD_ENDPOINT_URL, {
@@ -838,7 +1044,7 @@
         try { localStorage.removeItem(DRAFT_STORAGE_KEY); } catch (e) {}
 
         box.className = "status-msg status-success";
-        box.innerHTML = "<strong>Thank you! Your form has been submitted successfully.</strong><br />All your ratings, written responses, and voice recordings have been saved. You may now close this page.";
+        box.innerHTML = "<strong>Thank you! Your form has been submitted successfully.</strong><br />All your ratings, written responses, voice recordings, and attached files have been saved. You may now close this page.";
         btn.textContent = "Submitted";
       } catch (err) {
         btn.disabled = false;
