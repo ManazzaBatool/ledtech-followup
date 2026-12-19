@@ -439,7 +439,7 @@
     const CLOUD_ENDPOINT_URL = "https://script.google.com/macros/s/AKfycbz7srMzpnbgLqxrpvhH8aaid_X6qKjn4f1vqZoX6M8N3xp4ZFqAIdySy3ezkcq3iOYyDg/exec";
     const DRAFT_STORAGE_KEY = "LEDTECH_FORM_DRAFT_V1";
     const SESSION_ID = "S_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
-    const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB per file
+    const MAX_FILE_SIZE_BYTES = 3 * 1024 * 1024; // 3 MB per file for fast, reliable mobile uploads
 
     const ACTION_AREAS = [
       "MIS / eSkooly adoption for attendance, records or reporting",
@@ -469,7 +469,7 @@
       { mod: "Module 2: Pillar-Level Action (Answer for areas you engaged with)", q: "5. MIS / eSkooly (the cohort's top-rated module): what has actually happened?", hint: "Which modules are used, who operates them, and what broke or stalled?" },
       { mod: "", q: "6. AI-assisted instruction: has anything reached classrooms? Please share one concrete example.", hint: "" },
       { mod: "", q: "7. Governance and safety: is there now any written rule or decision on AI, technology use, or student data? Who approved it?", hint: "" },
-      { mod: "Module 3: Supporting Evidence", q: "8. Do you have any supporting document you could share (policy, lesson plan, rubric, training record, minutes, or de-identified screenshot)?", hint: "You may attach multiple images, screenshots, or documents directly below." },
+      { mod: "Module 3: Supporting Evidence", q: "8. Do you have any supporting document you could share (policy, lesson plan, rubric, training record, minutes, or de-identified screenshot)?", hint: "You may attach multiple images, screenshots, or documents directly below (max 3 MB per file)." },
       { mod: "", q: "9. If not available: is it drafted, verbal, or planned? Who else in the school could describe it?", hint: "" },
       { mod: "Module 4: Enablers and Constraints", q: "10. What made the difference in the one thing that did move?", hint: "" },
       { mod: "", q: "11. What has been the single biggest obstacle, and how did you respond?", hint: "" },
@@ -486,7 +486,7 @@
     let activeIdx = null;
     let recStartTime = 0;
     let recTimerInterval = null;
-    let uploadQueueChain = Promise.resolve(); // Sequential queue prevents network congestion
+    let uploadQueueChain = Promise.resolve(); // Sequential queue for voice clips
 
     document.getElementById("pDate").value = new Date().toISOString().split("T")[0];
 
@@ -659,6 +659,43 @@
       renderAttachments(idx);
     }
 
+    // Compresses large images/screenshots before upload; PDFs/Docs stay untouched
+    function compressImageIfNeeded(file) {
+      return new Promise((resolve) => {
+        if (!file.type || !file.type.startsWith("image/") || file.size < 250 * 1024) {
+          const r = new FileReader();
+          r.onloadend = () => resolve(r.result);
+          r.readAsDataURL(file);
+          return;
+        }
+        const img = new Image();
+        const objUrl = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(objUrl);
+          const maxDim = 1280; // Crisp enough to read text on screenshots
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            const ratio = Math.min(maxDim / width, maxDim / height);
+            width = Math.round(width * ratio);
+            height = Math.round(height * ratio);
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          canvas.getContext("2d").drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL("image/jpeg", 0.72));
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(objUrl);
+          const r = new FileReader();
+          r.onloadend = () => resolve(r.result);
+          r.readAsDataURL(file);
+        };
+        img.src = objUrl;
+      });
+    }
+
+    // Runs attachment uploads in parallel so one large file never blocks others
     function enqueueAttachmentUpload(idx, entry) {
       if (!entry || !entry.base64) return Promise.resolve();
 
@@ -698,8 +735,8 @@
         renderAttachments(idx);
       });
 
-      uploadQueueChain = uploadQueueChain.then(task, task);
-      return uploadQueueChain;
+      entry.uploadPromise = task();
+      return entry.uploadPromise;
     }
 
     function handleFileAttach(idx, input) {
@@ -709,7 +746,7 @@
 
       files.forEach(file => {
         if (file.size > MAX_FILE_SIZE_BYTES) {
-          alert(`"${file.name}" exceeds the 10 MB limit. Please select a smaller file.`);
+          alert(`"${file.name}" exceeds the 3 MB limit. Please select a smaller file.`);
           return;
         }
         const duplicate = attachmentStore[idx].some(
@@ -725,17 +762,16 @@
           size: file.size,
           base64: "",
           uploaded: false,
-          uploading: false
+          uploading: false,
+          uploadPromise: null
         };
         attachmentStore[idx].push(entry);
         renderAttachments(idx);
 
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          entry.base64 = reader.result;
+        compressImageIfNeeded(file).then(dataUrl => {
+          entry.base64 = dataUrl;
           enqueueAttachmentUpload(idx, entry);
-        };
-        reader.readAsDataURL(file);
+        });
       });
 
       input.value = ""; // Allow selecting the same file again if previously removed
@@ -1000,8 +1036,14 @@
       box.scrollIntoView({ behavior: "smooth", block: "center" });
 
       try {
-        // Wait for sequential audio & attachment upload queue to finish any remaining items
-        await uploadQueueChain;
+        // Wait for sequential audio queue AND all parallel attachment uploads together
+        const pendingAttPromises = [];
+        for (const k of Object.keys(attachmentStore)) {
+          for (const entry of attachmentStore[k]) {
+            if (entry.uploadPromise) pendingAttPromises.push(entry.uploadPromise);
+          }
+        }
+        await Promise.all([uploadQueueChain, ...pendingAttPromises]);
 
         // Retry any audio clip that failed earlier
         for (const k of Object.keys(audioStore)) {
@@ -1012,14 +1054,16 @@
         }
 
         // Retry any attachment that failed earlier
+        const retryAttPromises = [];
         for (const k of Object.keys(attachmentStore)) {
           const idx = parseInt(k, 10);
           for (const entry of attachmentStore[idx]) {
             if (!entry.uploaded && entry.base64) {
-              await enqueueAttachmentUpload(idx, entry);
+              retryAttPromises.push(enqueueAttachmentUpload(idx, entry));
             }
           }
         }
+        if (retryAttPromises.length) await Promise.all(retryAttPromises);
 
         payload.interviewResponses.forEach((q, i) => {
           if (audioStore[i]) q.audioAlreadyUploaded = !!audioStore[i].uploaded;
